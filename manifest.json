@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Tab Manager",
+  "version": "1.0.0",
+  "description": "Organize and find your GitHub tabs quickly - group by repo, search, and manage PRs/Issues",
+
+  "permissions": [
+    "tabs",
+    "sidePanel",
+    "contextMenus"
+  ],
+
+  "host_permissions": [
+    "https://github.com/*"
+  ],
+
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "GitHub Tab Manager"
+  },
+
+  "side_panel": {
+    "default_path": "popup/popup.html"
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+G",
+        "mac": "Alt+G"
+      },
+      "description": "Open GitHub Tab Manager"
+    }
+  },
+
+  "background": {
+    "service_worker": "background.js"
+  }
+}

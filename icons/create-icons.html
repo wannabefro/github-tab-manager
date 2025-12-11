@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generate Extension Icons</title>
+  <style>
+    body { font-family: system-ui; padding: 20px; background: #1a1a1a; color: #fff; }
+    canvas { border: 1px solid #333; margin: 10px; background: transparent; }
+    .icon-row { display: flex; align-items: center; gap: 20px; margin: 20px 0; }
+    a { color: #58a6ff; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>GitHub Tab Manager - Icon Generator</h1>
+  <p>Click "Generate & Download" to create PNG icons for the extension.</p>
+
+  <div class="icon-row">
+    <div>
+      <canvas id="icon128" width="128" height="128"></canvas>
+      <p>128x128</p>
+    </div>
+    <div>
+      <canvas id="icon48" width="48" height="48"></canvas>
+      <p>48x48</p>
+    </div>
+    <div>
+      <canvas id="icon32" width="32" height="32"></canvas>
+      <p>32x32</p>
+    </div>
+    <div>
+      <canvas id="icon16" width="16" height="16"></canvas>
+      <p>16x16</p>
+    </div>
+  </div>
+
+  <button onclick="downloadAll()">Generate & Download All Icons</button>
+
+  <script>
+    const sizes = [128, 48, 32, 16];
+
+    function drawIcon(ctx, size) {
+      const scale = size / 128;
+
+      // Background
+      ctx.fillStyle = '#0d1117';
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size/2 * 0.94, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#161b22';
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size/2 * 0.875, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Back tab
+      ctx.fillStyle = '#21262d';
+      roundRect(ctx, 28*scale, 38*scale, 72*scale, 52*scale, 6*scale);
+
+      // Middle tab
+      ctx.fillStyle = '#30363d';
+      roundRect(ctx, 34*scale, 44*scale, 66*scale, 46*scale, 5*scale);
+
+      // Front tab (green)
+      ctx.fillStyle = '#3fb950';
+      roundRect(ctx, 40*scale, 50*scale, 60*scale, 40*scale, 4*scale);
+
+      // PR icon on front tab
+      ctx.fillStyle = '#0d1117';
+      const ox = 54 * scale;
+      const oy = 58 * scale;
+
+      // Circles
+      ctx.beginPath();
+      ctx.arc(ox + 8*scale, oy + 4*scale, 3*scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ox + 8*scale, oy + 20*scale, 3*scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ox + 22*scale, oy + 12*scale, 3*scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lines
+      ctx.strokeStyle = '#0d1117';
+      ctx.lineWidth = 2 * scale;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(ox + 8*scale, oy + 7*scale);
+      ctx.lineTo(ox + 8*scale, oy + 17*scale);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(ox + 11*scale, oy + 7*scale);
+      ctx.quadraticCurveTo(ox + 16*scale, oy + 7*scale, ox + 19*scale, oy + 10*scale);
+      ctx.stroke();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Draw all canvases
+    sizes.forEach(size => {
+      const canvas = document.getElementById('icon' + size);
+      const ctx = canvas.getContext('2d');
+      drawIcon(ctx, size);
+    });
+
+    function downloadAll() {
+      sizes.forEach(size => {
+        const canvas = document.getElementById('icon' + size);
+        const link = document.createElement('a');
+        link.download = `icon${size}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>

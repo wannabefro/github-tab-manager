@@ -1,0 +1,157 @@
+/**
+ * Manage Chrome tabs - query, organize, and interact with GitHub tabs
+ */
+
+import { parseGitHubUrl } from './github-parser.js';
+
+/**
+ * @typedef {Object} EnrichedTab
+ * @property {number} id - Chrome tab ID
+ * @property {string} url - Tab URL
+ * @property {string} title - Tab title
+ * @property {string} favIconUrl - Favicon URL
+ * @property {boolean} active - Is the tab active
+ * @property {number} windowId - Window ID
+ * @property {import('./github-parser.js').GitHubTabInfo} github - Parsed GitHub info
+ */
+
+/**
+ * @typedef {Object} GroupedTabs
+ * @property {string} repo - Full repo name (owner/repo) or 'Other' for non-repo tabs
+ * @property {EnrichedTab[]} tabs - Tabs in this group
+ */
+
+/**
+ * Get all GitHub tabs from all windows
+ * @returns {Promise<EnrichedTab[]>}
+ */
+export async function getGitHubTabs() {
+  const tabs = await chrome.tabs.query({
+    url: 'https://github.com/*',
+  });
+
+  return tabs
+    .map((tab) => {
+      const github = parseGitHubUrl(tab.url, tab.title);
+      if (!github) return null;
+
+      return {
+        id: tab.id,
+        url: tab.url,
+        title: tab.title,
+        favIconUrl: tab.favIconUrl,
+        active: tab.active,
+        windowId: tab.windowId,
+        github,
+      };
+    })
+    .filter(Boolean);
+}
+
+/**
+ * Group tabs by repository
+ * @param {EnrichedTab[]} tabs
+ * @returns {GroupedTabs[]}
+ */
+export function groupTabsByRepo(tabs) {
+  const groups = new Map();
+
+  for (const tab of tabs) {
+    const repoKey = tab.github.fullRepo || 'Other';
+
+    if (!groups.has(repoKey)) {
+      groups.set(repoKey, {
+        repo: repoKey,
+        tabs: [],
+      });
+    }
+
+    groups.get(repoKey).tabs.push(tab);
+  }
+
+  // Sort groups alphabetically by repo name, with 'Other' at the end
+  const sorted = Array.from(groups.values()).sort((a, b) => {
+    if (a.repo === 'Other') return 1;
+    if (b.repo === 'Other') return -1;
+    return a.repo.localeCompare(b.repo);
+  });
+
+  // Sort tabs within each group: PRs first, then Issues, then Code, then Others
+  const typeOrder = { pr: 0, issue: 1, code: 2, repo: 3, other: 4 };
+  for (const group of sorted) {
+    group.tabs.sort((a, b) => {
+      const orderA = typeOrder[a.github.type] ?? 4;
+      const orderB = typeOrder[b.github.type] ?? 4;
+      if (orderA !== orderB) return orderA - orderB;
+      // Within same type, sort by number (for PRs/Issues) or display name
+      if (a.github.number && b.github.number) {
+        return parseInt(a.github.number) - parseInt(b.github.number);
+      }
+      return a.github.displayName.localeCompare(b.github.displayName);
+    });
+  }
+
+  return sorted;
+}
+
+/**
+ * Filter tabs based on search query
+ * @param {EnrichedTab[]} tabs
+ * @param {string} query
+ * @returns {EnrichedTab[]}
+ */
+export function filterTabs(tabs, query) {
+  if (!query || !query.trim()) {
+    return tabs;
+  }
+
+  const lowerQuery = query.toLowerCase().trim();
+
+  return tabs.filter((tab) => {
+    // Search in repo name
+    if (tab.github.fullRepo?.toLowerCase().includes(lowerQuery)) {
+      return true;
+    }
+    // Search in display name / title
+    if (tab.github.displayName?.toLowerCase().includes(lowerQuery)) {
+      return true;
+    }
+    // Search in PR/Issue number
+    if (tab.github.number && `#${tab.github.number}`.includes(lowerQuery)) {
+      return true;
+    }
+    // Search in original title
+    if (tab.title?.toLowerCase().includes(lowerQuery)) {
+      return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Switch to a specific tab
+ * @param {number} tabId
+ * @param {number} windowId
+ */
+export async function switchToTab(tabId, windowId) {
+  // Focus the window first
+  await chrome.windows.update(windowId, { focused: true });
+  // Then activate the tab
+  await chrome.tabs.update(tabId, { active: true });
+}
+
+/**
+ * Close a specific tab
+ * @param {number} tabId
+ */
+export async function closeTab(tabId) {
+  await chrome.tabs.remove(tabId);
+}
+
+/**
+ * Close all tabs in a group
+ * @param {number[]} tabIds
+ */
+export async function closeTabs(tabIds) {
+  await chrome.tabs.remove(tabIds);
+}
