@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "GitHub Tab Manager",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Organize and find your GitHub tabs quickly - group by repo, search, and manage PRs/Issues",
 
   "permissions": [
     "tabs",
     "sidePanel",
-    "contextMenus"
+    "contextMenus",
+    "storage"
   ],
 
   "host_permissions": [
@@ -47,6 +48,7 @@
   },
 
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   }
 }

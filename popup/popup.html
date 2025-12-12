@@ -39,6 +39,20 @@
       </svg>
       <p id="empty-message">No GitHub tabs open</p>
     </div>
+
+    <!-- Recently Closed Section -->
+    <section id="recently-closed-section" class="recently-closed-section hidden">
+      <div id="recently-closed-toggle" class="recently-closed-toggle">
+        <svg class="chevron" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path>
+        </svg>
+        <span class="section-title">Recently Closed</span>
+        <span class="recently-closed-count">0</span>
+      </div>
+      <div id="recently-closed-list" class="recently-closed-list hidden">
+        <!-- Recently closed tabs will be rendered here -->
+      </div>
+    </section>
   </div>
 
   <script type="module" src="popup.js"></script>

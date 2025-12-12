@@ -324,3 +324,75 @@ body {
   outline: 2px solid var(--accent-blue);
   outline-offset: -2px;
 }
+
+/* Recently Closed Section */
+.recently-closed-section {
+  border-top: 1px solid var(--border-color);
+  margin-top: auto;
+}
+
+.recently-closed-section.hidden {
+  display: none;
+}
+
+.recently-closed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s;
+}
+
+.recently-closed-toggle:hover {
+  background: var(--bg-tertiary);
+}
+
+.recently-closed-toggle .chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.recently-closed-toggle.expanded .chevron {
+  transform: rotate(90deg);
+}
+
+.recently-closed-toggle .section-title {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.recently-closed-count {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+.recently-closed-list {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.recently-closed-list.hidden {
+  display: none;
+}
+
+/* Closed tab styling - slightly muted */
+.closed-tab {
+  opacity: 0.8;
+}
+
+.closed-tab:hover {
+  opacity: 1;
+}

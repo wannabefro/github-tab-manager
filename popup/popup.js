@@ -4,6 +4,9 @@ import {
   filterTabs,
   switchToTab,
   closeTab,
+  getRecentlyClosed,
+  reopenClosedTab,
+  removeFromRecentlyClosed,
 } from '../shared/tab-manager.js';
 import { getTypeLabel, getTypeClass } from '../shared/github-parser.js';
 
@@ -13,9 +16,14 @@ const tabCountEl = document.getElementById('tab-count');
 const tabListEl = document.getElementById('tab-list');
 const emptyStateEl = document.getElementById('empty-state');
 const emptyMessageEl = document.getElementById('empty-message');
+const recentlyClosedSection = document.getElementById('recently-closed-section');
+const recentlyClosedList = document.getElementById('recently-closed-list');
+const recentlyClosedToggle = document.getElementById('recently-closed-toggle');
 
 // State
 let allTabs = [];
+let recentlyClosed = [];
+let isRecentlyClosedExpanded = false;
 let currentFocusIndex = -1;
 let visibleTabElements = [];
 
@@ -24,6 +32,7 @@ let visibleTabElements = [];
  */
 async function init() {
   await loadTabs();
+  await loadRecentlyClosed();
   setupEventListeners();
 }
 
@@ -37,6 +46,18 @@ async function loadTabs() {
   } catch (error) {
     console.error('Failed to load tabs:', error);
     showEmptyState('Failed to load tabs');
+  }
+}
+
+/**
+ * Load recently closed tabs
+ */
+async function loadRecentlyClosed() {
+  try {
+    recentlyClosed = await getRecentlyClosed();
+    renderRecentlyClosed();
+  } catch (error) {
+    console.error('Failed to load recently closed:', error);
   }
 }
 
@@ -70,6 +91,38 @@ function renderTabs(tabs) {
 
   // Reset focus index
   currentFocusIndex = -1;
+}
+
+/**
+ * Render recently closed tabs section
+ */
+function renderRecentlyClosed() {
+  if (recentlyClosed.length === 0) {
+    recentlyClosedSection.classList.add('hidden');
+    return;
+  }
+
+  recentlyClosedSection.classList.remove('hidden');
+  recentlyClosedList.innerHTML = '';
+
+  // Update toggle text
+  const countEl = recentlyClosedToggle.querySelector('.recently-closed-count');
+  if (countEl) {
+    countEl.textContent = recentlyClosed.length;
+  }
+
+  // Only render items if expanded
+  if (!isRecentlyClosedExpanded) {
+    recentlyClosedList.classList.add('hidden');
+    return;
+  }
+
+  recentlyClosedList.classList.remove('hidden');
+
+  for (const tab of recentlyClosed) {
+    const tabEl = createClosedTabItem(tab);
+    recentlyClosedList.appendChild(tabEl);
+  }
 }
 
 /**
@@ -143,6 +196,9 @@ function createTabItem(tab) {
     e.stopPropagation();
     try {
       await closeTab(tab.id);
+      // Background script handles saving to recently closed via onRemoved listener
+      // Give it a moment to process, then reload the list
+      setTimeout(loadRecentlyClosed, 100);
     } catch (error) {
       console.error('Failed to close tab:', error);
     }
@@ -152,6 +208,64 @@ function createTabItem(tab) {
   });
 
   return tabEl;
+}
+
+/**
+ * Create a closed tab item element
+ * @param {Object} tab
+ * @returns {HTMLElement}
+ */
+function createClosedTabItem(tab) {
+  const tabEl = document.createElement('div');
+  tabEl.className = 'tab-item closed-tab';
+
+  const typeLabel = getTypeLabel(tab.github.type);
+  const typeClass = getTypeClass(tab.github.type);
+  const numberDisplay = tab.github.number ? `#${tab.github.number}` : '';
+
+  tabEl.innerHTML = `
+    <span class="tab-type ${typeClass}">${typeLabel}</span>
+    <div class="tab-info">
+      <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.github.displayName)}</div>
+      ${numberDisplay ? `<div class="tab-number">${numberDisplay}</div>` : ''}
+    </div>
+    <button class="tab-close" title="Remove from list">
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path>
+      </svg>
+    </button>
+  `;
+
+  // Click to reopen tab
+  tabEl.addEventListener('click', (e) => {
+    if (e.target.closest('.tab-close')) return;
+    // Reopen the tab
+    reopenClosedTab(tab.url);
+  });
+
+  // Remove button (X)
+  const closeBtn = tabEl.querySelector('.tab-close');
+  closeBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    try {
+      await removeFromRecentlyClosed(tab.url);
+      recentlyClosed = recentlyClosed.filter((t) => t.url !== tab.url);
+      renderRecentlyClosed();
+    } catch (error) {
+      console.error('Failed to remove from recently closed:', error);
+    }
+  });
+
+  return tabEl;
+}
+
+/**
+ * Toggle recently closed section
+ */
+function toggleRecentlyClosed() {
+  isRecentlyClosedExpanded = !isRecentlyClosedExpanded;
+  recentlyClosedToggle.classList.toggle('expanded', isRecentlyClosedExpanded);
+  renderRecentlyClosed();
 }
 
 /**
@@ -170,6 +284,11 @@ function setupEventListeners() {
   const sidePanelBtn = document.getElementById('open-sidepanel');
   if (sidePanelBtn) {
     sidePanelBtn.addEventListener('click', openSidePanel);
+  }
+
+  // Recently closed toggle
+  if (recentlyClosedToggle) {
+    recentlyClosedToggle.addEventListener('click', toggleRecentlyClosed);
   }
 }
 

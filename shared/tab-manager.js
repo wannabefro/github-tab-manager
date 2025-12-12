@@ -155,3 +155,74 @@ export async function closeTab(tabId) {
 export async function closeTabs(tabIds) {
   await chrome.tabs.remove(tabIds);
 }
+
+// Recently Closed Tabs Management
+const STORAGE_KEY = 'recentlyClosed';
+const MAX_RECENTLY_CLOSED = 10;
+
+/**
+ * @typedef {Object} ClosedTab
+ * @property {string} url - Tab URL
+ * @property {string} title - Tab title
+ * @property {number} closedAt - Timestamp when closed
+ * @property {import('./github-parser.js').GitHubTabInfo} github - Parsed GitHub info
+ */
+
+/**
+ * Save a closed tab to storage
+ * @param {Object} tab - Tab info to save
+ */
+export async function saveClosedTab(tab) {
+  const { recentlyClosed = [] } = await chrome.storage.local.get(STORAGE_KEY);
+
+  const closedTab = {
+    url: tab.url,
+    title: tab.title,
+    closedAt: Date.now(),
+    github: tab.github,
+  };
+
+  // Add to beginning (most recent first)
+  recentlyClosed.unshift(closedTab);
+
+  // Limit to max items
+  if (recentlyClosed.length > MAX_RECENTLY_CLOSED) {
+    recentlyClosed.length = MAX_RECENTLY_CLOSED;
+  }
+
+  await chrome.storage.local.set({ [STORAGE_KEY]: recentlyClosed });
+}
+
+/**
+ * Get all recently closed tabs
+ * @returns {Promise<ClosedTab[]>}
+ */
+export async function getRecentlyClosed() {
+  const { recentlyClosed = [] } = await chrome.storage.local.get(STORAGE_KEY);
+  return recentlyClosed;
+}
+
+/**
+ * Reopen a recently closed tab and remove it from the list
+ * @param {string} url - URL to reopen
+ * @returns {Promise<chrome.tabs.Tab>}
+ */
+export async function reopenClosedTab(url) {
+  // Remove from recently closed list
+  const { recentlyClosed = [] } = await chrome.storage.local.get(STORAGE_KEY);
+  const filtered = recentlyClosed.filter((tab) => tab.url !== url);
+  await chrome.storage.local.set({ [STORAGE_KEY]: filtered });
+
+  // Open new tab
+  return chrome.tabs.create({ url });
+}
+
+/**
+ * Remove a specific tab from recently closed without reopening
+ * @param {string} url - URL to remove
+ */
+export async function removeFromRecentlyClosed(url) {
+  const { recentlyClosed = [] } = await chrome.storage.local.get(STORAGE_KEY);
+  const filtered = recentlyClosed.filter((tab) => tab.url !== url);
+  await chrome.storage.local.set({ [STORAGE_KEY]: filtered });
+}
