@@ -129,15 +129,12 @@ function createTabItem(tab) {
   `;
 
   // Click to switch to tab
-  tabEl.addEventListener('click', async (e) => {
+  tabEl.addEventListener('click', (e) => {
     if (e.target.closest('.tab-close')) return;
-    try {
-      await switchToTab(tab.id, tab.windowId);
-      window.close();
-    } catch (error) {
-      console.error('Failed to switch tab:', error);
-      await loadTabs(); // Refresh to get current tab state
-    }
+    // Use chrome.tabs directly to avoid async issues with popup closing
+    chrome.tabs.update(tab.id, { active: true }, () => {
+      chrome.windows.update(tab.windowId, { focused: true });
+    });
   });
 
   // Close button
