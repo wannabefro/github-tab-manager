@@ -40,19 +40,87 @@
       <p id="empty-message">No GitHub tabs open</p>
     </div>
 
-    <!-- Recently Closed Section -->
-    <section id="recently-closed-section" class="recently-closed-section hidden">
-      <div id="recently-closed-toggle" class="recently-closed-toggle">
-        <svg class="chevron" viewBox="0 0 16 16" fill="currentColor">
-          <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path>
+    <!-- Bottom Sections Container -->
+    <div class="bottom-sections">
+      <!-- Tab Headers (visible in side panel mode only) -->
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="all-todos">
+          <span>All Todos</span>
+          <span id="tab-header-todos-count" class="tab-header-count">0</span>
+        </button>
+        <button class="tab-header" data-tab="recently-closed">
+          <span>Recently Closed</span>
+          <span id="tab-header-closed-count" class="tab-header-count">0</span>
+        </button>
+      </div>
+
+      <!-- All Todos Section -->
+      <section id="all-todos-section" class="collapsible-section hidden">
+        <div id="all-todos-toggle" class="collapsible-toggle">
+          <svg class="chevron" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path>
+          </svg>
+          <span class="section-title">All Todos</span>
+          <span id="all-todos-count" class="section-count">0</span>
+        </div>
+        <div id="all-todos-list" class="collapsible-list hidden">
+          <!-- All todos will be rendered here -->
+        </div>
+      </section>
+
+      <!-- Recently Closed Section -->
+      <section id="recently-closed-section" class="collapsible-section hidden">
+        <div id="recently-closed-toggle" class="collapsible-toggle">
+          <svg class="chevron" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"></path>
+          </svg>
+          <span class="section-title">Recently Closed</span>
+          <span class="recently-closed-count">0</span>
+        </div>
+        <div id="recently-closed-list" class="collapsible-list hidden">
+          <!-- Recently closed tabs will be rendered here -->
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Todo Panel (slides over main content) -->
+  <div id="todo-panel" class="todo-panel hidden">
+    <div class="todo-panel-header">
+      <button id="todo-panel-back" class="todo-panel-back" title="Back to tabs">
+        <svg viewBox="0 0 16 16" fill="currentColor">
+          <path d="M7.78 12.53a.75.75 0 0 1-1.06 0L2.47 8.28a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L4.81 7h7.44a.75.75 0 0 1 0 1.5H4.81l2.97 2.97a.75.75 0 0 1 0 1.06Z"></path>
         </svg>
-        <span class="section-title">Recently Closed</span>
-        <span class="recently-closed-count">0</span>
+      </button>
+      <div class="todo-panel-title">
+        <span id="todo-panel-type" class="tab-type"></span>
+        <span id="todo-panel-name"></span>
       </div>
-      <div id="recently-closed-list" class="recently-closed-list hidden">
-        <!-- Recently closed tabs will be rendered here -->
+    </div>
+    <div class="todo-panel-content">
+      <div class="todo-section">
+        <div class="todo-section-header">
+          <span>Todos</span>
+        </div>
+        <div id="todo-items" class="todo-items">
+          <!-- Todo items rendered here -->
+        </div>
+        <div class="todo-add">
+          <input type="text" id="todo-input" placeholder="Add a todo..." />
+          <button id="todo-add-btn" title="Add todo">
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"></path>
+            </svg>
+          </button>
+        </div>
       </div>
-    </section>
+      <div class="todo-section">
+        <div class="todo-section-header">
+          <span>Notes</span>
+        </div>
+        <textarea id="todo-notes" placeholder="Add notes..."></textarea>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="popup.js"></script>

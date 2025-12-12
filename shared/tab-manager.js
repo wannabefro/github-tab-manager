@@ -182,15 +182,18 @@ export async function saveClosedTab(tab) {
     github: tab.github,
   };
 
+  // Remove any existing entry with the same URL (deduplicate)
+  const filtered = recentlyClosed.filter((t) => t.url !== tab.url);
+
   // Add to beginning (most recent first)
-  recentlyClosed.unshift(closedTab);
+  filtered.unshift(closedTab);
 
   // Limit to max items
-  if (recentlyClosed.length > MAX_RECENTLY_CLOSED) {
-    recentlyClosed.length = MAX_RECENTLY_CLOSED;
+  if (filtered.length > MAX_RECENTLY_CLOSED) {
+    filtered.length = MAX_RECENTLY_CLOSED;
   }
 
-  await chrome.storage.local.set({ [STORAGE_KEY]: recentlyClosed });
+  await chrome.storage.local.set({ [STORAGE_KEY]: filtered });
 }
 
 /**
@@ -225,4 +228,151 @@ export async function removeFromRecentlyClosed(url) {
   const { recentlyClosed = [] } = await chrome.storage.local.get(STORAGE_KEY);
   const filtered = recentlyClosed.filter((tab) => tab.url !== url);
   await chrome.storage.local.set({ [STORAGE_KEY]: filtered });
+}
+
+// =============================================================================
+// Todos Management
+// =============================================================================
+
+const TODOS_STORAGE_KEY = 'tabTodos';
+
+/**
+ * @typedef {Object} TodoItem
+ * @property {string} id - Unique ID
+ * @property {string} text - Todo text
+ * @property {boolean} done - Is completed
+ * @property {number} createdAt - Timestamp when created
+ */
+
+/**
+ * @typedef {Object} TabTodos
+ * @property {TodoItem[]} items - List of todo items
+ * @property {string} notes - Free-form notes
+ */
+
+/**
+ * Generate a simple unique ID
+ * @returns {string}
+ */
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+/**
+ * Get all todos data
+ * @returns {Promise<Object.<string, TabTodos>>}
+ */
+export async function getAllTodos() {
+  const { [TODOS_STORAGE_KEY]: todos = {} } = await chrome.storage.local.get(TODOS_STORAGE_KEY);
+  return todos;
+}
+
+/**
+ * Get todos for a specific URL
+ * @param {string} url - The tab URL
+ * @returns {Promise<TabTodos>}
+ */
+export async function getTodosForUrl(url) {
+  const todos = await getAllTodos();
+  return todos[url] || { items: [], notes: '' };
+}
+
+/**
+ * Save todos for a specific URL
+ * @param {string} url - The tab URL
+ * @param {TabTodos} tabTodos - The todos data
+ */
+export async function saveTodosForUrl(url, tabTodos) {
+  const todos = await getAllTodos();
+
+  // If empty, remove the entry
+  if (tabTodos.items.length === 0 && !tabTodos.notes.trim()) {
+    delete todos[url];
+  } else {
+    todos[url] = tabTodos;
+  }
+
+  await chrome.storage.local.set({ [TODOS_STORAGE_KEY]: todos });
+}
+
+/**
+ * Add a todo item to a URL
+ * @param {string} url - The tab URL
+ * @param {string} text - Todo text
+ * @returns {Promise<TodoItem>}
+ */
+export async function addTodoItem(url, text) {
+  const tabTodos = await getTodosForUrl(url);
+
+  const newItem = {
+    id: generateId(),
+    text,
+    done: false,
+    createdAt: Date.now(),
+  };
+
+  tabTodos.items.push(newItem);
+  await saveTodosForUrl(url, tabTodos);
+
+  return newItem;
+}
+
+/**
+ * Toggle a todo item's done status
+ * @param {string} url - The tab URL
+ * @param {string} itemId - The todo item ID
+ * @returns {Promise<boolean>} New done status
+ */
+export async function toggleTodoItem(url, itemId) {
+  const tabTodos = await getTodosForUrl(url);
+  const item = tabTodos.items.find((i) => i.id === itemId);
+
+  if (item) {
+    item.done = !item.done;
+    await saveTodosForUrl(url, tabTodos);
+    return item.done;
+  }
+
+  return false;
+}
+
+/**
+ * Remove a todo item
+ * @param {string} url - The tab URL
+ * @param {string} itemId - The todo item ID
+ */
+export async function removeTodoItem(url, itemId) {
+  const tabTodos = await getTodosForUrl(url);
+  tabTodos.items = tabTodos.items.filter((i) => i.id !== itemId);
+  await saveTodosForUrl(url, tabTodos);
+}
+
+/**
+ * Update notes for a URL
+ * @param {string} url - The tab URL
+ * @param {string} notes - The notes text
+ */
+export async function updateNotes(url, notes) {
+  const tabTodos = await getTodosForUrl(url);
+  tabTodos.notes = notes;
+  await saveTodosForUrl(url, tabTodos);
+}
+
+/**
+ * Get count of incomplete todos for a URL
+ * @param {string} url - The tab URL
+ * @returns {Promise<number>}
+ */
+export async function getIncompleteTodoCount(url) {
+  const tabTodos = await getTodosForUrl(url);
+  return tabTodos.items.filter((i) => !i.done).length;
+}
+
+/**
+ * Get all URLs that have todos
+ * @returns {Promise<string[]>}
+ */
+export async function getUrlsWithTodos() {
+  const todos = await getAllTodos();
+  return Object.keys(todos);
 }
